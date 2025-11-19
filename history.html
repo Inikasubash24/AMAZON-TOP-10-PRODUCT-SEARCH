@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Saved Products History</title>
+	<link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+	<style>
+		.table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+		.table th, .table td { border: 1px solid var(--border); padding: 8px 10px; vertical-align: top; }
+		.table th { background: #FFFFFF; text-align: left; }
+		.table a { color: var(--brand); text-decoration: none; }
+		.table a:hover { text-decoration: underline; }
+		.thumb { width: 80px; height: 60px; object-fit: contain; background: #0f1626; display: block; }
+		.header-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+		.header-actions a.btn { padding: 8px 10px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; color: var(--text); text-decoration: none; }
+	</style>
+</head>
+<body>
+	<header class="header">
+		<div class="header-actions container">
+			<h1>Saved Products</h1>
+			<nav class="top-nav">
+				<a href="{{ url_for('index') }}" class="nav-link">Search</a>
+				<a href="{{ url_for('dashboard') }}" class="nav-link">Dashboard</a>
+				<a href="{{ url_for('history') }}" class="nav-link">History</a>
+			</nav>
+		</div>
+	</header>
+	<main class="container">
+		<p class="subtitle">Showing latest {{ limit }} rows.</p>
+		<table class="table">
+			<thead>
+				<tr>
+					<th>ID</th>
+					<th>When</th>
+					<th>Query</th>
+					<th>Image</th>
+					<th>Title</th>
+					<th>Improved Title</th>
+					<th>Price</th>
+					<th>Rating</th>
+				</tr>
+			</thead>
+			<tbody>
+				{% for r in rows %}
+				<tr>
+					<td>{{ r["id"] }}</td>
+					<td>{{ r["created_at"] }}</td>
+					<td>{{ r["query"] }}</td>
+					<td>
+						{% if r["image"] %}
+							<a href="{{ r['link'] }}" target="_blank" rel="noopener noreferrer">
+								<img class="thumb" src="{{ r['image'] }}" alt="">
+							</a>
+						{% endif %}
+					</td>
+					<td>
+						<a href="{{ r['link'] }}" target="_blank" rel="noopener noreferrer">{{ r["title"] }}</a>
+					</td>
+					<td>{{ r["improved_title"] or "—" }}</td>
+					<td>{{ r["price"] or "N/A" }}</td>
+					<td>{{ r["rating"] or "—" }}</td>
+				</tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</main>
+</body>
+</html>
+
+

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Amazon Top Products Search</title>
+	<link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+	<header class="header">
+		<h1>Amazon Top 10 Product Finder</h1>
+		<p class="subtitle">Type a product name to fetch top results.</p>
+		<nav class="top-nav">
+			<a href="{{ url_for('index') }}" class="nav-link">Search</a>
+			<a href="{{ url_for('dashboard') }}" class="nav-link">Dashboard</a>
+			<a href="{{ url_for('history') }}" class="nav-link">History</a>
+		</nav>
+	</header>
+	<main class="container">
+		<form class="search-form" action="{{ url_for('index') }}" method="get">
+			<input type="text" name="q" placeholder="e.g., wireless headphones" value="{{ query or '' }}" required>
+			<button type="submit">Search</button>
+		</form>
+
+		{% with messages = get_flashed_messages(with_categories=true) %}
+		{% if messages %}
+			<ul class="messages">
+				{% for category, message in messages %}
+					<li class="message {{ category }}">{{ message }}</li>
+				{% endfor %}
+			</ul>
+		{% endif %}
+		{% endwith %}
+
+		{% if products is not none %}
+			{% if products %}
+				<ul class="grid">
+					{% for p in products %}
+						<li class="card">
+							<a href="{{ p.link }}" target="_blank" rel="noopener noreferrer" class="image-wrap">
+								{% if p.image %}
+									<img src="{{ p.image }}" alt="{{ p.title }}">
+								{% else %}
+									<div class="placeholder">No image</div>
+								{% endif %}
+								{% if p.badge %}
+									<div class="image-ribbon">{{ p.badge }}</div>
+								{% endif %}
+							</a>
+							<div class="content">
+								<a href="{{ p.link }}" target="_blank" rel="noopener noreferrer" class="title">
+									{{ p.improved_title or p.title }}
+								</a>
+								{% if p.improved_title and p.title and p.improved_title != p.title %}
+									<div class="subtitle small-muted">Original: {{ p.title }}</div>
+								{% endif %}
+								{% if p.brand %}
+									<div class="small-muted">Brand: {{ p.brand }}</div>
+								{% endif %}
+								{% if p.specs %}
+									<ul class="specs">
+										{% for s in p.specs %}
+											<li>{{ s }}</li>
+										{% endfor %}
+									</ul>
+								{% endif %}
+								<div class="meta">
+									<span class="price">{{ p.price_raw or 'N/A' }}</span>
+									{% if p.rating %}
+										<div class="stars" style="--fill: {{ (p.rating or 0) * 20 }}%;" aria-label="Rating {{ p.rating }} out of 5">
+											<span class="base">★★★★★</span>
+											<span class="fill">★★★★★</span>
+										</div>
+										<span class="rating-number">{{ '%.1f'|format(p.rating) }}</span>
+									{% endif %}
+									{% if p.is_prime %}
+										<span class="prime">Prime</span>
+									{% endif %}
+									{% if p.badge %}
+										<span class="badge">{{ p.badge }}</span>
+									{% endif %}
+								</div>
+
+								<div class="action-bar">
+									<div class="action-left">
+										<span class="price-lg">{{ p.price_raw or 'N/A' }}</span>
+										{% if p.rating %}
+											<div class="stars stars-lg" style="--fill: {{ (p.rating or 0) * 20 }}%;" aria-hidden="true">
+												<span class="base">★★★★★</span>
+												<span class="fill">★★★★★</span>
+											</div>
+										{% endif %}
+									</div>
+									<button
+										class="improve-btn improve-pill"
+										data-title="{{ p.title|e }}"
+										data-brand="{{ p.brand or '' }}"
+										data-specs='{{ (p.specs or [])|tojson }}'
+										data-link="{{ p.link }}"
+									>
+										Improve name
+									</button>
+								</div>
+							</div>
+						</li>
+					{% endfor %}
+				</ul>
+			{% else %}
+				<p class="empty">No results found. Try another search.</p>
+			{% endif %}
+		{% else %}
+			<p class="hint">Enter a product name and press Search.</p>
+		{% endif %}
+	</main>
+	<footer class="footer">
+		<p>Powered by <a href="https://serpapi.com" target="_blank" rel="noopener noreferrer">SerpAPI</a></p>
+	</footer>
+	<script>
+		(function () {
+			async function improve(titleBtn) {
+				const originalTitle = titleBtn.getAttribute('data-title') || '';
+				const brand = titleBtn.getAttribute('data-brand') || '';
+				let specs = [];
+				try { specs = JSON.parse(titleBtn.getAttribute('data-specs') || '[]'); } catch (e) {}
+				const link = titleBtn.getAttribute('data-link') || '';
+				titleBtn.disabled = true;
+				const previousText = titleBtn.textContent;
+				titleBtn.textContent = 'Improving...';
+				try {
+					const res = await fetch('{{ url_for("api_improve_title") }}', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ title: originalTitle, brand, specs, link })
+					});
+					const data = await res.json();
+					if (data && data.improved_title) {
+						const container = titleBtn.closest('.card');
+						const link = container.querySelector('.title');
+						const subtitle = container.querySelector('.subtitle.small-muted');
+						if (link) link.textContent = data.improved_title;
+						if (subtitle) {
+							subtitle.textContent = 'Original: ' + originalTitle;
+						} else {
+							const s = document.createElement('div');
+							s.className = 'subtitle small-muted';
+							s.textContent = 'Original: ' + originalTitle;
+							container.querySelector('.content').insertBefore(s, container.querySelector('.specs') || container.querySelector('.meta'));
+						}
+					}
+				} catch (e) {
+					console.error(e);
+					alert('Failed to improve title.');
+				} finally {
+					titleBtn.disabled = false;
+					titleBtn.textContent = previousText;
+				}
+			}
+			document.addEventListener('click', function (e) {
+				const btn = e.target.closest('.improve-btn');
+				if (btn) {
+					e.preventDefault();
+					improve(btn);
+				}
+			});
+		})();
+	</script>
+</body>
+</html>
+
+

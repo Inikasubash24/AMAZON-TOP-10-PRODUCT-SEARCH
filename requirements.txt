@@ -1,0 +1,8 @@
+flask==3.0.3
+requests==2.32.3
+python-dotenv==1.0.1
+openai==1.51.2
+huggingface_hub==0.26.2
+transformers==4.44.2
+
+

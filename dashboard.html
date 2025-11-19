@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Product Dashboard</title>
+	<link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+	<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+	<style>
+		.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 16px; }
+		.panel { border: 1px solid var(--border); background: var(--card); border-radius: 12px; padding: 12px; }
+		.panel h2 { margin: 4px 0 10px; font-size: 18px; }
+		.legend { color: var(--muted); font-size: 14px; }
+		.table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+		.table th, .table td { border: 1px solid var(--border); padding: 8px 10px; vertical-align: top; }
+		.table th { background: #FFFFFF; text-align: left; }
+	</style>
+</head>
+<body>
+	<header class="header">
+		<div class="container" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+			<div>
+				<h1>Dashboard</h1>
+				<p class="subtitle">Latest query: {{ query or '—' }}</p>
+			</div>
+			<nav class="top-nav">
+				<a href="{{ url_for('index') }}" class="nav-link">Search</a>
+				<a href="{{ url_for('dashboard') }}" class="nav-link">Dashboard</a>
+				<a href="{{ url_for('history') }}" class="nav-link">History</a>
+			</nav>
+		</div>
+	</header>
+	<main class="container">
+		{% if not items %}
+			<p class="hint">No data yet. Run a search first.</p>
+		{% else %}
+		<div class="grid-2">
+			<div class="panel">
+				<h2>Ratings (bar)</h2>
+				<canvas id="ratingsChart" height="220"></canvas>
+				<p class="legend">Shows rating per product (uses improved title when available).</p>
+			</div>
+			<div class="panel">
+				<h2>Price vs Rating (scatter)</h2>
+				<canvas id="priceRatingChart" height="220"></canvas>
+				<p class="legend">Compares price to rating for the latest results.</p>
+			</div>
+		</div>
+
+		<table class="table">
+			<thead>
+				<tr>
+					<th>#</th>
+					<th>Title</th>
+					<th>Price</th>
+					<th>Rating</th>
+					<th>Link</th>
+				</tr>
+			</thead>
+			<tbody>
+				{% for it in items %}
+				<tr>
+					<td>{{ loop.index }}</td>
+					<td>{{ it.title }}</td>
+					<td>{{ it.price if it.price is not none else 'N/A' }}</td>
+					<td>{{ it.rating if it.rating is not none else '—' }}</td>
+					<td><a href="{{ it.link }}" class="title" target="_blank" rel="noopener noreferrer">Open</a></td>
+				</tr>
+				{% endfor %}
+			</tbody>
+		</table>
+
+		<script>
+			const items = {{ items|tojson }};
+			// Ratings bar
+			const labels = items.map((x, i) => (x.title.length > 24 ? x.title.slice(0, 24) + '…' : x.title));
+			const ratings = items.map(x => x.rating ?? null);
+			const ctxR = document.getElementById('ratingsChart').getContext('2d');
+			new Chart(ctxR, {
+				type: 'line',
+				data: {
+					labels,
+					datasets: [{
+						label: 'Rating',
+						data: ratings,
+						backgroundColor: 'rgba(91,140,255,0.5)',
+						borderColor: 'rgba(91,140,255,1)',
+						borderWidth: 1
+					}]
+				},
+				options: {
+					scales: {
+						y: { beginAtZero: true, suggestedMax: 5 }
+					},
+					plugins: { legend: { display: false } }
+				}
+			});
+
+			// Price vs Rating scatter
+			const points = items
+				.filter(x => x.price !== null && x.rating !== null)
+				.map(x => ({ x: x.price, y: x.rating }));
+			const ctxPR = document.getElementById('priceRatingChart').getContext('2d');
+			new Chart(ctxPR, {
+				type: 'scatter',
+				data: {
+					datasets: [{
+						label: 'Price vs Rating',
+						data: points,
+						backgroundColor: 'rgba(61,217,182,0.6)'
+					}]
+				},
+				options: {
+					scales: {
+						x: { title: { display: true, text: 'Price (approx)' } },
+						y: { title: { display: true, text: 'Rating' }, beginAtZero: true, suggestedMax: 5 }
+					}
+				}
+			});
+		</script>
+		{% endif %}
+	</main>
+</body>
+</html>
+
+
